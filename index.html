@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>Circle Rating</title>
+
+  <style>
+    :root {
+      --bg-color: #111418;
+      --card-color: #1b2028;
+
+      --circle-size: 56px;
+      --circle-gap: 6px;
+
+      --active-color: #7cff6b;
+      --empty-color: #4a4f59;
+
+      --text-color: #f4f7fb;
+      --sub-text-color: #b8c0cc;
+
+      --button-bg: #7cff6b;
+      --button-text: #0d130d;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle at top, #1c2530, var(--bg-color));
+      font-family: Arial, Helvetica, sans-serif;
+      color: var(--text-color);
+    }
+
+    .rating-card {
+      width: min(92vw, 560px);
+      padding: 40px 28px;
+      text-align: center;
+      background: var(--card-color);
+      border-radius: 24px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+    }
+
+    h1 {
+      margin: 0 0 30px;
+      font-size: 34px;
+    }
+
+    .circles {
+      display: flex;
+      justify-content: center;
+      gap: var(--circle-gap);
+      margin-bottom: 26px;
+    }
+
+    .circle-button {
+      width: var(--circle-size);
+      height: var(--circle-size);
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--empty-color);
+      font-size: var(--circle-size);
+      line-height: 1;
+      cursor: pointer;
+      transition: transform 0.12s ease, color 0.12s ease;
+    }
+
+    .circle-button:hover {
+      transform: scale(1.08);
+    }
+
+    .circle-button:focus-visible {
+      outline: 2px solid var(--active-color);
+      outline-offset: 6px;
+      border-radius: 8px;
+    }
+
+    .circle-button.active,
+    .circle-button.half {
+      color: var(--active-color);
+    }
+
+    .result {
+      margin: 0 0 18px;
+      color: var(--sub-text-color);
+      font-size: 22px;
+      line-height: 1.5;
+    }
+
+    .result strong {
+      color: var(--active-color);
+    }
+
+    .copy-result {
+      margin: 0 0 22px;
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--text-color);
+      letter-spacing: 1px;
+      word-break: break-word;
+    }
+
+    .copy-button {
+      padding: 12px 20px;
+      border: 0;
+      border-radius: 999px;
+      background: var(--button-bg);
+      color: var(--button-text);
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .copy-button:active {
+      transform: scale(0.96);
+    }
+  </style>
+</head>
+
+<body>
+  <div class="rating-card">
+    <h1>Circle Rating</h1>
+
+    <div class="circles" id="circles" aria-label="Circle Rating"></div>
+
+    <p class="result">
+      Rating: <strong id="ratingValue">3.5</strong> / 5
+    </p>
+
+    <p class="copy-result" id="copyResult">
+      ●●●◐○ Rating: 3.5 / 5
+    </p>
+
+    <button class="copy-button" id="copyButton">
+      複製文字評分
+    </button>
+  </div>
+
+  <script>
+    // ===== 可修改區 =====
+    const DEFAULT_RATING = 3.5; // 預設分數：0、0.5、1、1.5 ... 5
+
+    const FULL_CIRCLE = "●";
+    const HALF_CIRCLE = "◐";
+    const EMPTY_CIRCLE = "○";
+
+    const circlesContainer = document.getElementById("circles");
+    const ratingValue = document.getElementById("ratingValue");
+    const copyResult = document.getElementById("copyResult");
+    const copyButton = document.getElementById("copyButton");
+
+    let selectedRating = DEFAULT_RATING;
+    let circleButtons = [];
+
+    function createCircles() {
+      for (let i = 0; i < 5; i++) {
+        const button = document.createElement("button");
+        button.className = "circle-button";
+        button.type = "button";
+        button.textContent = EMPTY_CIRCLE;
+        button.setAttribute("aria-label", `${i + 1} circle`);
+
+        circlesContainer.appendChild(button);
+      }
+
+      circleButtons = Array.from(document.querySelectorAll(".circle-button"));
+    }
+
+    function getRatingFromMouse(event, index) {
+      const rect = circleButtons[index].getBoundingClientRect();
+      const mouseX = event.clientX - rect.left;
+      const isLeftHalf = mouseX < rect.width / 2;
+
+      return index + (isLeftHalf ? 0.5 : 1);
+    }
+
+    function formatRating(value) {
+      return Number.isInteger(value) ? String(value) : value.toFixed(1);
+    }
+
+    function getCircleText(rating) {
+      let text = "";
+
+      for (let i = 1; i <= 5; i++) {
+        if (rating >= i) {
+          text += FULL_CIRCLE;
+        } else if (rating >= i - 0.5) {
+          text += HALF_CIRCLE;
+        } else {
+          text += EMPTY_CIRCLE;
+        }
+      }
+
+      return text;
+    }
+
+    function renderRating(rating) {
+      circleButtons.forEach((button, index) => {
+        const value = rating - index;
+
+        button.classList.remove("active", "half");
+
+        if (value >= 1) {
+          button.textContent = FULL_CIRCLE;
+          button.classList.add("active");
+        } else if (value >= 0.5) {
+          button.textContent = HALF_CIRCLE;
+          button.classList.add("half");
+        } else {
+          button.textContent = EMPTY_CIRCLE;
+        }
+      });
+
+      const formattedRating = formatRating(rating);
+      const text = `${getCircleText(rating)} Rating: ${formattedRating} / 5`;
+
+      ratingValue.textContent = formattedRating;
+      copyResult.textContent = text;
+    }
+
+    function bindEvents() {
+      circleButtons.forEach((button, index) => {
+        button.addEventListener("mousemove", (event) => {
+          renderRating(getRatingFromMouse(event, index));
+        });
+
+        button.addEventListener("click", (event) => {
+          selectedRating = getRatingFromMouse(event, index);
+          renderRating(selectedRating);
+        });
+      });
+
+      circlesContainer.addEventListener("mouseleave", () => {
+        renderRating(selectedRating);
+      });
+
+      copyButton.addEventListener("click", async () => {
+        const text = copyResult.textContent;
+
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch (error) {
+          const textarea = document.createElement("textarea");
+          textarea.value = text;
+          document.body.appendChild(textarea);
+          textarea.select();
+          document.execCommand("copy");
+          textarea.remove();
+        }
+
+        copyButton.textContent = "已複製";
+
+        setTimeout(() => {
+          copyButton.textContent = "複製文字評分";
+        }, 1400);
+      });
+    }
+
+    createCircles();
+    bindEvents();
+    renderRating(selectedRating);
+  </script>
+</body>
+</html>
